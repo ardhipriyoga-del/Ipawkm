@@ -3,7 +3,7 @@ import { Router, type IRouter } from "express";
 const router: IRouter = Router();
 
 const KTM_URL =
-  "https://apps.emc.id/trakcare/dashboard/list/trakcareANLT/type/ktm/hospital/4";
+  "https://appsprn.emc.id/trakcare/dashboard/list/trakcareANLT/type/ktm/hospital/4";
 
 // ── HTML parsers ──────────────────────────────────────────────────────────────
 
