@@ -1,0 +1,55 @@
+# ── Netlify deployment configuration ─────────────────────────────────────────
+# Frontend : React + Vite SPA (artifacts/emc-admission)
+# Functions : Express API wrapped with serverless-http (netlify/functions/api.ts)
+#
+# Environment variables yang perlu di-set di Netlify dashboard:
+#   GROQ_API_KEY   — untuk AI Assistant (wajib jika fitur AI ingin aktif)
+#
+# Fitur & status per deployment mode:
+#   ✅  Cloud Backup (Google Apps Script) — selalu berfungsi
+#   ✅  AI Assistant (Groq)               — berfungsi jika GROQ_API_KEY di-set
+#   ✅  Login / Pengaturan / Riwayat      — selalu berfungsi (local IndexedDB)
+#   ⚠️  TrakCare / Monitoring KTM         — hanya berfungsi jika diakses dari
+#        jaringan internal RS EMC, atau api-server dijalankan di server internal
+#        dan VITE_API_BASE_URL diarahkan ke sana.
+
+[build]
+  command   = "pnpm --filter @workspace/emc-admission run build"
+  publish   = "artifacts/emc-admission/dist/public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION       = "20"
+  # Memberitahu frontend bahwa Netlify Function tersedia sebagai API proxy
+  VITE_HAS_API_PROXY = "true"
+
+[functions]
+  node_bundler          = "esbuild"
+  # Jangan bundle dependency native yang bermasalah di serverless environment
+  external_node_modules = ["pino", "pino-http", "thread-stream"]
+
+# ── Redirect: semua /api/* → Netlify Function ────────────────────────────────
+[[redirects]]
+  from   = "/api/*"
+  to     = "/.netlify/functions/api"
+  status = 200
+  force  = true
+
+# ── Redirect: SPA fallback (hash routing, tapi tetap perlu untuk refresh) ───
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# ── Security & cache headers ──────────────────────────────────────────────────
+[[headers]]
+  for    = "/*"
+  [headers.values]
+    X-Frame-Options        = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy        = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for    = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
