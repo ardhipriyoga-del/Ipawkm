@@ -226,9 +226,9 @@ export default function MonitoringKtmPage() {
 
   const markSeen = (noRM: string) => {
     setPatients(prev => {
-      const updated = {
+      const updated: Record<string, MonitoredKTM> = {
         ...prev,
-        [noRM]: { ...prev[noRM], status: 'sudah-dilihat', isNew: false },
+        [noRM]: { ...prev[noRM], status: 'sudah-dilihat' as const, isNew: false },
       };
       saveCache(updated);
       return updated;
