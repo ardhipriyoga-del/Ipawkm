@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDB } from '../lib/db';
 import { fetchFromInpatientUrl, fetchIGDData, getEndpoints } from '../lib/trakcareClient';
-import { Users, Clock, CheckCircle2, AlertTriangle, AlertCircle, Share2, Eye, EyeOff, X, Activity, RefreshCw, Info } from 'lucide-react';
+import { Users, Clock, CheckCircle2, AlertTriangle, AlertCircle, Share2, Eye, EyeOff, X, Activity, RefreshCw, Info, Bell } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -73,6 +73,29 @@ export default function Dashboard() {
   const bellCtxRef    = useRef<AudioContext | null>(null);
   const [sirenLabel, setSirenLabel] = useState('');
   const [bellLabel,  setBellLabel]  = useState('');
+
+  // KTM widget state (baca dari localStorage cache monitoring KTM)
+  const [ktmDashPatients, setKtmDashPatients] = useState<any[]>([]);
+  useEffect(() => {
+    function readKtm() {
+      try {
+        const raw = localStorage.getItem('ktm_monitoring_cache');
+        if (!raw) { setKtmDashPatients([]); return; }
+        const map: Record<string, any> = JSON.parse(raw);
+        const list = Object.values(map).sort((a: any, b: any) => {
+          // baru dulu, lalu urut pertamaKaliMuncul terbaru
+          if (a.status === 'baru' && b.status !== 'baru') return -1;
+          if (b.status === 'baru' && a.status !== 'baru') return 1;
+          return new Date(b.pertamaKaliMuncul).getTime() - new Date(a.pertamaKaliMuncul).getTime();
+        });
+        setKtmDashPatients(list.slice(0, 5));
+      } catch { setKtmDashPatients([]); }
+    }
+    readKtm();
+    // refresh tiap 30 detik jika user tetap di dashboard
+    const t = setInterval(readKtm, 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   // Rencana Pasien Pulang state
   const [dischargePlan, setDischargePlan] = useState<DischargePatient[]>([]);
@@ -514,20 +537,73 @@ export default function Dashboard() {
 
       {/* Charts row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="col-span-1 lg:col-span-2 shadow-sm">
-          <CardHeader><CardTitle className="text-base">Pending Aktif per Kategori</CardTitle></CardHeader>
-          <CardContent className="h-[260px]">
-            {pendingByCategory.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={pendingByCategory} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid var(--border)' }} />
-                  <Bar dataKey="count" fill="#059669" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+        {/* KTM Widget */}
+        <Card className="col-span-1 lg:col-span-2 shadow-sm flex flex-col">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Bell className="w-4 h-4 text-amber-500" />
+              Pasien Rawat Inap KTM
+              {ktmDashPatients.length > 0 && (
+                <span className="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                  {ktmDashPatients.filter((p: any) => p.status === 'baru').length > 0
+                    ? `${ktmDashPatients.filter((p: any) => p.status === 'baru').length} baru`
+                    : ktmDashPatients.length}
+                </span>
+              )}
+              <a
+                href="#/monitoring-ktm"
+                className="ml-auto text-xs text-primary hover:underline font-normal"
+              >
+                Lihat semua →
+              </a>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 pt-0">
+            {ktmDashPatients.length === 0 ? (
+              <div className="h-[220px] flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                <Bell className="w-8 h-8 opacity-20" />
+                <p className="text-sm">Tidak ada data KTM</p>
+                <p className="text-xs opacity-70">Buka Monitoring KTM untuk memulai pemantauan</p>
+              </div>
             ) : (
-              <div className="h-full flex items-center justify-center text-muted-foreground text-sm">Tidak ada pending aktif</div>
+              <div className="space-y-2">
+                {ktmDashPatients.map((p: any) => (
+                  <div
+                    key={p.noRM}
+                    className={`flex items-start gap-3 rounded-lg px-3 py-2.5 border transition-colors ${
+                      p.status === 'baru'
+                        ? 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800'
+                        : 'bg-muted/40 border-border'
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm truncate">{p.namaPasien}</span>
+                        {p.status === 'baru' && (
+                          <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">BARU</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <span className="text-xs text-muted-foreground">No. RM: {p.noRM}</span>
+                        {(p.ruangan || p.ward) && (
+                          <span className="text-xs text-muted-foreground">· {p.ruangan || p.ward}</span>
+                        )}
+                        {p.kelas && (
+                          <span className="text-xs text-muted-foreground">· {p.kelas}</span>
+                        )}
+                      </div>
+                      {p.dpjp && (
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">DPJP: {p.dpjp}</p>
+                      )}
+                    </div>
+                    {p.tanggalJamKTM && (
+                      <div className="shrink-0 text-right">
+                        <p className="text-[10px] text-muted-foreground whitespace-nowrap">{p.tanggalJamKTM}</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>
