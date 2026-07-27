@@ -1,0 +1,1 @@
+- [EMC Admission project structure](emc-admission-project.md) — React+Vite SPA with hash routing, IndexedDB local storage, GAS cloud backup, Groq AI, TrakCare proxy.

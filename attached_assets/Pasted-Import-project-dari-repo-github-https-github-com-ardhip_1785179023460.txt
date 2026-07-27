@@ -1,0 +1,98 @@
+Import project dari repo github
+https://github.com/ardhipriyoga-del/Done-AI
+Jang rubah coding apapun dulu
+Aktifkan semua server api, install semua depedensi
+
+Buatkan fitur baru bernama "Monitoring KTM (Konfirmasi Tindakan Medis)".
+
+Tujuan:
+
+Memantau pasien yang sudah dibuatkan KTM pada website Trakcare dan menampilkan notifikasi otomatis di aplikasi.
+
+Sumber data:
+
+https://appsprn.emc.id/trakcare/dashboard/list/trakcareANLT/type/ktm/hospital/4?ward=
+
+Alur:
+
+1. Aplikasi melakukan pengecekan otomatis setiap 30-60 detik.
+
+2. Setelah halaman terbuka, sistem otomatis mengakses/menuju tab atau menu "KTM" tanpa memerlukan klik manual dari user.
+
+3. Ambil seluruh data pasien yang muncul pada daftar KTM.
+
+4. Bandingkan dengan data monitoring sebelumnya.
+
+5. Jika ditemukan pasien KTM baru:
+
+   - Tampilkan popup notifikasi.
+
+   - Putar suara notifikasi.
+
+   - Tambahkan badge jumlah KTM baru pada menu Monitoring KTM.
+
+6. Jika pasien sudah tidak muncul pada daftar KTM, otomatis hapus dari monitoring aktif.
+
+Tampilan:
+
+- Card setiap pasien berisi:
+
+  - Nama Pasien
+
+  - No. RM
+
+  - Ruangan
+
+  - Kelas
+
+  - DPJP
+
+  - Tanggal/Jam KTM
+
+  - Status (Baru / Sudah Dilihat)
+
+Fitur:
+
+- Filter berdasarkan Ruangan.
+
+- Pencarian Nama atau No. RM.
+
+- Refresh manual.
+
+- Auto Refresh ON/OFF.
+
+- Riwayat KTM yang sudah pernah muncul.
+
+- Tombol "Tandai Sudah Dilihat".
+
+- Badge jumlah KTM baru.
+
+- Waktu update terakhir.
+
+Notifikasi:
+
+- Popup muncul hanya untuk KTM yang benar-benar baru.
+
+- Suara berhenti setelah popup ditutup atau pasien ditandai sudah dilihat.
+
+- Jangan menampilkan notifikasi berulang untuk pasien yang sama selama KTM tersebut masih aktif.
+
+Teknis:
+
+- Gunakan request/API yang dipanggil ketika tab KTM dipilih, jangan melakukan scraping tampilan HTML jika endpoint datanya tersedia.
+
+- Jika endpoint membutuhkan parameter tertentu, gunakan parameter yang sama seperti website Trakcare.
+
+- Simpan cache data terakhir agar dapat mendeteksi KTM baru.
+
+- Pastikan proses monitoring ringan dan tidak mengganggu performa aplikasi.
+
+Error Handling:
+
+- Jika server tidak dapat diakses, tampilkan status "Monitoring KTM Offline atau perangkat tidak terhubung ke akses internal RS".
+
+- Monitoring otomatis berjalan kembali ketika koneksi normal.
+
+- Jangan menghapus cache jika terjadi kegagalan koneksi.
+
+Prioritaskan penggunaan endpoint/API internal Trakcare yang muncul pada Network Browser ketika tab KTM diklik, karena lebih cepat, stabil, dan akurat dibanding membaca HTML halaman.

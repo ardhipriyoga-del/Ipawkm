@@ -26,7 +26,13 @@ app.use(
   }),
 );
 app.use(cors());
-app.use(express.json());
+// Backup payloads can be several MB (patients, episodes, logs, etc.).
+// Keep the limit in sync with express.text below so both paths handle
+// the same maximum payload size.
+app.use(express.json({ limit: "10mb" }));
+// Netlify/direct clients may send the JSON payload as text/plain to avoid
+// CORS preflight. Parse it here as well as application/json.
+app.use(express.text({ type: "text/plain", limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);

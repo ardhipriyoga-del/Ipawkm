@@ -1,44 +1,64 @@
-# [Project name]
+# IP Admission Workspace
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Aplikasi manajemen pasien rawat inap RS EMC Pekayon — mengelola admission, operan, billing, monitoring, dan AI assistant.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/emc-admission run dev` — run frontend (port 26052)
+- `pnpm --filter @workspace/api-server run dev` — run API server (port 8080)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite, Tailwind CSS, Shadcn UI, Wouter (hash routing)
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- AI: Groq API (llama-3.3-70b-versatile) via `/api/ai/chat`
+- Build: esbuild (CJS bundle for API server)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/emc-admission/` — React frontend SPA
+  - `src/pages/` — all page components
+  - `src/components/Layout.tsx` — sidebar navigation
+  - `src/context/` — Auth + App context
+  - `src/lib/` — helpers: db, auth, cloudSync, trakcare, apiConfig, etc.
+- `artifacts/api-server/src/routes/` — Express routes
+  - `trakcare.ts` — proxy to TrakCare HTML dashboard
+  - `cloud.ts` — Google Apps Script cloud backup
+  - `aiAssistant.ts` — Groq LLM chat streaming
+  - `ktm.ts` — KTM (Konfirmasi Tindakan Medis) monitoring endpoint
+  - `health.ts` — healthcheck
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Uses hash-based routing (`useHashLocation`) for compatibility with static hosting
+- Local IndexedDB (`idb`) for all patient/settings data; cloud backup via Google Apps Script
+- API server acts as a proxy for TrakCare to avoid CORS
+- KTM monitoring polls `/api/trakcare/ktm` every 45s; cache stored in localStorage
+- `__IS_REPLIT__` build-time flag distinguishes Replit proxy vs Netlify/standalone mode
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Dashboard** — pasien rawat inap aktif, SPRI, rencana pulang
+- **Monitoring KTM** — auto-refresh 45s, notifikasi suara + popup untuk KTM baru, riwayat
+- **AI Assistant** — chat dengan Groq LLM dengan context data aplikasi
+- **Cloud Backup** — sinkronisasi data ke/dari Google Sheets via GAS
+- **Activity Log, Reports, Settings** — audit trail dan konfigurasi
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_Jangan rubah coding yang sudah ada — hanya tambah fitur baru di atas yang ada._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `GROQ_API_KEY` environment variable required for AI Assistant
+- TrakCare endpoints internal RS — hanya bisa diakses dari jaringan internal
+- KTM parser menggunakan HTML scraping; jika endpoint API internal tersedia, ganti dengan API call langsung
 
 ## Pointers
 
